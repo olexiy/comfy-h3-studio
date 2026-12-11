@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Превиз: 3D-черновик → видео · Студия ComfyUI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="alternate" type="text/markdown" href="md/ch-previs.md" title="Markdown для ИИ-агентов">
+<link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: textbook — one reading column, wide media strips, data tables in mono. Copper accent = the test persona's hair. */
+:root{
+  --bg:#f3f2ef; --panel:#ffffff; --fg:#1d2126; --muted:#5d6670; --line:#d9d6cf;
+  --accent:#b4572a; --accent-soft:#f3e3d8; --good:#2f7a4f; --warn:#a8641a; --bad:#a63a3a;
+  --display:"Unbounded", "Segoe UI", system-ui, sans-serif;
+  --body:"Onest", "Segoe UI", system-ui, sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15181c; --panel:#1d2227; --fg:#e7e4de; --muted:#9aa3ad; --line:#2f363d;
+  --accent:#e08a5a; --accent-soft:#3a2a21; --good:#6cc08f; --warn:#e0a35a; --bad:#e07a7a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15181c; --panel:#1d2227; --fg:#e7e4de; --muted:#9aa3ad; --line:#2f363d;
+  --accent:#e08a5a; --accent-soft:#3a2a21; --good:#6cc08f; --warn:#e0a35a; --bad:#e07a7a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto;padding-block:40px 80px;display:grid;gap:56px}
+.prose{max-width:68ch}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(28px,5vw,46px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:clamp(20px,3vw,26px);font-weight:500;margin-bottom:14px}
+h3{font-size:16px;font-weight:500}
+p{margin:0 0 12px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.lead{font-size:18px;color:var(--muted);max-width:62ch;margin-top:14px}
+code,.mono{font-family:var(--mono);font-size:.88em}
+code{background:var(--accent-soft);padding:1px 5px;border-radius:4px}
+section{display:grid;gap:18px;min-width:0}
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:6px;align-content:start}
+.step .n{font:500 12px var(--mono);color:var(--accent)}
+.step .t{font:500 26px/1 var(--display)}
+.step .t small{font:400 13px var(--body);color:var(--muted)}
+.total{font:500 14px var(--mono);color:var(--muted)}
+.total b{color:var(--fg)}
+/* media */
+.strip{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+figure{margin:0;display:grid;gap:8px;min-width:0}
+figure img,figure video{width:100%;max-width:100%;height:auto;border-radius:8px;background:#000;display:block}
+figcaption{font-size:13px;color:var(--muted)}
+figcaption b{color:var(--fg);font-weight:600}
+.wide img{border-radius:8px}
+.tag{display:inline-block;font:500 11px/1 var(--mono);padding:4px 7px;border-radius:999px;border:1px solid currentColor;margin-right:6px;vertical-align:1px}
+.tag.good{color:var(--good)}.tag.warn{color:var(--warn)}.tag.bad{color:var(--bad)}
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.num{font-family:var(--mono);white-space:nowrap}
+tr.win td{background:var(--accent-soft)}
+/* workflows */
+.wf{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:8px;align-content:start;min-width:0}
+.card .file{font:500 13px var(--mono);color:var(--accent);word-break:break-all}
+.card ul{margin:0;padding-left:18px;font-size:14px}
+.card .time{font:500 13px var(--mono);color:var(--muted)}
+.rules{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.rules li{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.rules b{font-weight:600}
+pre{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font:13px/1.55 var(--mono);white-space:pre-wrap;word-break:break-word}
+.copyrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+button{font:500 13px var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,a:focus-visible,video:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+.paths td:first-child{white-space:nowrap}
+@media (max-width:760px){.pipe,.strip,.wf{grid-template-columns:minmax(0,1fr)}}
+
+/* book navigation */
+.bookbar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;justify-content:space-between;
+  font:500 13px var(--mono);border-bottom:1px solid var(--line);padding-bottom:12px}
+.bookbar a{text-decoration:none}
+.bookbar .where{color:var(--muted)}
+.pager{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border-top:1px solid var(--line);padding-top:20px}
+.pager a{display:grid;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;text-decoration:none;color:var(--fg)}
+.pager a:hover{border-color:var(--accent)}
+.pager .dir{font:500 12px var(--mono);color:var(--accent);letter-spacing:.06em;text-transform:uppercase}
+.pager .next{text-align:right;grid-column:2}
+/* contents */
+.toc{display:grid;gap:0;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.toc li{border-bottom:1px solid var(--line)}
+.toc a{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:4px 14px;align-items:baseline;padding:14px 4px;text-decoration:none;color:var(--fg)}
+.toc a:hover .ct{color:var(--accent)}
+.toc .cn{font:500 13px var(--mono);color:var(--accent)}
+.toc .ct{font:500 18px/1.25 var(--display)}
+.toc .cd{grid-column:2;color:var(--muted);font-size:14px}
+.toc .st{grid-row:1;grid-column:3}
+.news{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.news li{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:12px}
+.news time{font:500 13px var(--mono);color:var(--muted)}
+@media (max-width:760px){.toc a{grid-template-columns:2.4em minmax(0,1fr)}.toc .st{grid-row:auto;grid-column:2}
+  .pager{grid-template-columns:minmax(0,1fr)}.pager .next{grid-column:1}.news li{grid-template-columns:minmax(0,1fr);gap:0}}
+/* trend replications (chapter ch-trends + trend-<id>.html pages, built by build_book.py) */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.tcard{display:grid;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;text-decoration:none;color:var(--fg)}
+.tcard:hover{border-color:var(--accent)}
+.tcard .pair{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.tcard img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}
+.tcard .ci{display:grid;gap:4px;padding:10px 12px}
+.tcard .cm{font:500 12px var(--mono);color:var(--muted)}
+.tr-steps{counter-reset:st;display:grid;gap:28px}
+.tr-steps>section{display:grid;gap:12px}
+.tr-steps>section>h2::before{counter-increment:st;content:counter(st) " · ";color:var(--accent)}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.duo figure{margin:0;display:grid;gap:6px}
+.duo img{width:100%;height:auto;border-radius:8px;display:block}
+.duo figcaption{font-size:13px;color:var(--muted)}
+/* public build: link instead of a creator's original */
+.olink{display:flex;align-items:center;justify-content:center;text-align:center;aspect-ratio:3/4;background:var(--panel,rgba(127,127,127,.08));color:var(--muted);font:500 13px/1.4 var(--mono);text-decoration:none}
+.olink.big{aspect-ratio:auto;min-height:180px;padding:24px;border:1px dashed var(--line);border-radius:10px;color:var(--accent);font-size:15px}
+.olink small{color:var(--muted);font-size:12px}
+/* contents parts + "start here" highlights (cover) */
+.toc li.part{border-bottom:0;padding:26px 4px 6px;font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.hls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.hl{display:grid;gap:6px;align-content:start;text-decoration:none;color:var(--fg)}
+.hl img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.hl .ht{font:500 17px/1.2 var(--display)}.hl:hover .ht{color:var(--accent)}
+.hl .hd{color:var(--muted);font-size:14px;line-height:1.4}
+@media (max-width:760px){.hls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hls .hl:nth-child(3){display:none}.hl .ht{font-size:15px}.hl .hd{font-size:13px}}
+/* textbook navigation (2026-10-26): chapter menu in the bar, «главное за минуту», «на этой странице», reading routes */
+.chmenu{position:relative;font:500 13px var(--mono)}
+.chmenu summary{cursor:pointer;color:var(--accent);list-style:none}
+.chmenu summary::-webkit-details-marker{display:none}
+.chmenu summary::after{content:" ▾"}
+.chmenu[open] summary::after{content:" ▴"}
+.chmenu ol{position:absolute;right:0;top:calc(100% + 8px);z-index:5;width:min(360px,calc(100vw - 32px));max-height:70vh;overflow:auto;
+  margin:0;padding:8px 0;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.14)}
+.chmenu li a{display:flex;gap:10px;padding:6px 14px;text-decoration:none;color:var(--fg);font:400 14px/1.35 var(--body)}
+.chmenu li a:hover{background:var(--accent-soft)}
+.chmenu li a[aria-current]{color:var(--accent);font-weight:600}
+.chmenu .cn{font:500 12px var(--mono);color:var(--muted);min-width:1.8em}
+.chmenu li.mp{padding:10px 14px 4px;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.chintro{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;align-items:start}
+.keybox{background:var(--accent-soft);border-radius:10px;padding:14px 18px}
+.keybox b,.onpage b{display:block;font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.keybox ul{margin:0;padding-left:18px;display:grid;gap:6px}
+.onpage{border:1px solid var(--line);border-radius:10px;padding:14px 18px;background:var(--panel)}
+.onpage ol{margin:0;padding-left:20px;display:grid;gap:4px;font-size:14px}
+.onpage a{text-decoration:none}.onpage a:hover{text-decoration:underline}
+.mdlink{font:500 12px var(--mono);color:var(--muted);margin:0}
+.routes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.route{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;align-items:start}
+.route img{width:120px;aspect-ratio:4/5;object-fit:cover;border-radius:8px}
+.route .rt{display:grid;gap:4px}
+.route .rt b{font:500 17px/1.2 var(--display)}
+.route .rt span{color:var(--muted);font-size:14px;line-height:1.4}
+.route ol{margin:6px 0 0;padding-left:20px;font-size:14px;display:grid;gap:2px}
+.agentbox{border:1px dashed var(--accent);border-radius:10px;padding:14px 18px;max-width:80ch}
+/* theory: diagrams, callouts, glossary, evidence tags */
+.diagram{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto}
+.diagram svg{display:block;width:100%;height:auto;min-width:560px}
+.diagram svg text{font-family:var(--body);fill:var(--fg)}
+.diagram svg .muted{fill:var(--muted)}
+.diagram svg .box{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.diagram svg .hot{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+.diagram svg .arrow{stroke:var(--muted);stroke-width:1.6;fill:none;marker-end:url(#ah)}
+.diagram svg .ahead{fill:var(--muted)}
+.callout{border-left:3px solid var(--accent);background:var(--panel);border-radius:0 10px 10px 0;padding:12px 16px;max-width:72ch}
+.callout b:first-child{color:var(--accent)}
+.ev{display:inline-block;font:600 10px/1 var(--mono);letter-spacing:.04em;padding:3px 6px;border-radius:4px;vertical-align:2px;border:1px solid currentColor}
+.ev.m{color:var(--good)}.ev.s{color:var(--warn)}.ev.r{color:var(--accent)}
+.gloss{display:grid;gap:0;margin:0;border-top:1px solid var(--line);max-width:80ch}
+.gloss>div{display:grid;grid-template-columns:minmax(150px,13em) minmax(0,1fr);gap:4px 18px;padding:12px 4px;border-bottom:1px solid var(--line);scroll-margin-top:16px}
+.gloss>div:target{background:var(--accent-soft)}
+.gloss dt{font:600 15px var(--body)}
+.gloss dt small{display:block;font:400 12px var(--mono);color:var(--muted)}
+.gloss dd{margin:0;font-size:15px}
+.letters{display:flex;flex-wrap:wrap;gap:6px;font:500 13px var(--mono)}
+.letters a{padding:3px 8px;border:1px solid var(--line);border-radius:6px;text-decoration:none}
+@media (max-width:760px){.chintro,.routes{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:84px minmax(0,1fr)}.route img{width:84px}
+  .gloss>div{grid-template-columns:minmax(0,1fr)}.chmenu ol{position:fixed;left:16px;right:16px;top:56px;width:auto}}
+.cover-video{max-width:760px}
+/* live 3D viewer (ch-3d, <model-viewer>) */
+.m3d{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.m3d model-viewer{display:block;width:100%;height:auto;aspect-ratio:1/1;max-width:100%;background:var(--bg);border-radius:10px;--poster-color:transparent}
+.m3d-side{display:grid;gap:12px;align-content:start;min-width:0}
+.m3d-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.m3d-pick button{display:grid;gap:6px;justify-items:center;padding:6px;font-size:13px}
+.m3d-pick img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:var(--bg)}
+.m3d-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.m3d-l{font:500 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:4px}
+.m3d button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.m3d-stat{font:500 13px/1.4 var(--mono);font-variant-numeric:tabular-nums;margin:0}
+.m3d-note{margin:0;font-size:14px;color:var(--muted)}
+@media (max-width:760px){.m3d{grid-template-columns:minmax(0,1fr)}}
+/* ch-3d demo card: poster + Play link; the game page loads nothing until opened */
+.democard{display:grid;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;text-decoration:none;color:inherit}
+.democard img{width:100%;height:auto;display:block}
+.democard .dc{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:14px 16px}
+.democard .dc span{color:var(--muted);font-size:14px;max-width:62ch}
+.democard .playbtn{font:600 16px var(--body);background:var(--accent);color:#fff;border-radius:999px;padding:10px 26px;white-space:nowrap}
+.democard:hover .playbtn,.democard:focus-visible .playbtn{filter:brightness(1.08)}
+.pxspin{image-rendering:pixelated;max-width:288px;width:100%;border-radius:8px}
+.pxduo{display:grid;gap:14px;grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start}
+@media (max-width:700px){.pxduo{grid-template-columns:1fr}}
+</style>
+<style>body{margin:0}:root{padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px)}</style>
+</head>
+<body>
+
+<div class="wrap">
+<nav class="bookbar" aria-label="Учебник"><a href="index.html">← Студия ComfyUI · оглавление</a><span class="where">Часть III · Видео · глава 13 из 28</span><details class="chmenu"><summary>Все главы</summary><ol><li class="mp">Часть I · Введение</li><li><a href="ch-intro.html"><span class="cn">01</span>Как устроен учебник</a></li><li><a href="ch-theory.html"><span class="cn">02</span>Как работают генеративные модели</a></li><li><a href="ch-comfy.html"><span class="cn">03</span>ComfyUI: граф, ноды, workflow</a></li><li><a href="ch-studio.html"><span class="cn">04</span>Железо, файлы и облако</a></li><li class="mp">Часть II · Кадр</li><li><a href="ch-stills.html"><span class="cn">05</span>Кадр: фото на Krea 2</a></li><li><a href="ch-prompts.html"><span class="cn">06</span>Промпты</a></li><li><a href="ch-fix.html"><span class="cn">07</span>Правка кадра</a></li><li><a href="ch-finish.html"><span class="cn">08</span>Финиш против ИИ-вида</a></li><li><a href="ch-ref.html"><span class="cn">09</span>Перенос по референсу</a></li><li class="mp">Часть III · Видео</li><li><a href="ch-video.html"><span class="cn">10</span>Видео на MiniMax H3</a></li><li><a href="ch-speed.html"><span class="cn">11</span>Скорость и качество</a></li><li><a href="ch-motion.html"><span class="cn">12</span>Движение, POV и сцена</a></li><li><a href="ch-previs.html" aria-current="page"><span class="cn">13</span>Превиз: 3D-черновик → видео</a></li><li><a href="ch-talk.html"><span class="cn">14</span>Говорящий персонаж</a></li><li class="mp">Часть IV · Модели</li><li><a href="ch-scout.html"><span class="cn">15</span>Сравнение моделей</a></li><li><a href="ch-models.html"><span class="cn">16</span>Какие модели существуют</a></li><li class="mp">Часть V · Персонаж и LoRA</li><li><a href="ch-persona.html"><span class="cn">17</span>Свой персонаж и LoRA</a></li><li><a href="ch-datasets.html"><span class="cn">18</span>Датасеты для LoRA</a></li><li class="mp">Часть VI · Чужие рецепты</li><li><a href="ch-creators.html"><span class="cn">19</span>Разбор креаторов</a></li><li><a href="ch-trends.html"><span class="cn">20</span>Повтор трендов</a></li><li class="mp">Часть VII · Монтаж</li><li><a href="ch-editing.html"><span class="cn">21</span>Монтаж с ИИ</a></li><li class="mp">Часть VIII · 3D для игр</li><li><a href="ch-3d.html"><span class="cn">22</span>ИИ для 3D-ассетов</a></li><li class="mp">Часть IX · Справочник</li><li><a href="ch-eval.html"><span class="cn">23</span>Как мы оцениваем результат</a></li><li><a href="ch-workflows.html"><span class="cn">24</span>Workflow в ComfyUI</a></li><li><a href="ch-pitfalls.html"><span class="cn">25</span>Грабли</a></li><li><a href="ch-glossary.html"><span class="cn">26</span>Словарь</a></li><li><a href="ch-lab.html"><span class="cn">27</span>Серии экспериментов</a></li><li><a href="ch-agent.html"><span class="cn">28</span>Для вашего агента</a></li></ol></details></nav>
+<header>
+  <div class="eyebrow">Глава 13 · серия 15 · 11.12.2026</div>
+  <h1>Превиз: 3D-черновик → видео</h1>
+  <p class="lead">Как снять сцену с цепочкой «причина → следствие»: черновик в браузере, карта глубины, первый кадр и видео по ней. И что из этого пока не получается.</p>
+</header>
+<div class="chintro"><aside class="keybox" aria-label="Главное за минуту"><b>Главное за минуту</b><ul><li>Глубина из 3D-черновика прибивает расстановку, путь камеры и порядок падения костяшек.</li><li>Смену света по времени и счёт предметов при столкновении глубина не задаёт, и промпт это не исправляет.</li><li>Для первого кадра красьте черновик в настоящие цвета: условные провоцируют новые предметы.</li><li>Облачные модели подготовлены к сравнению, цены на 11.12.2026; платные прогоны ждут одобрения.</li></ul></aside><nav class="onpage" aria-label="На этой странице"><b>На этой странице</b><ol><li><a href="#pv-what">Что такое превиз и зачем он нужен</a></li><li><a href="#pv-scene">Сцена «Свет включается»</a></li><li><a href="#pv-local">Локально: геометрия решена, свет и счёт предметов — нет ЗАМЕР</a></li><li><a href="#pv-start">Первый кадр: красьте черновик в настоящие цвета ЗАМЕР</a></li><li><a href="#pv-hosted">Облачные кандидаты: подготовка ИСТОЧНИК</a></li></ol></nav></div>
+
+<section aria-labelledby="pv-what">
+  <h2 id="pv-what">Что такое превиз и зачем он нужен</h2>
+  <p class="prose">Превиз (previsualization) — грубый 3D-черновик сцены, по которому потом снимают «настоящее» видео. Серые коробки и шары в браузере задают то, что текстом описать трудно: где стоят предметы, куда едет камера, в каком порядке падают костяшки. Видеомодель получает из черновика карту глубины и рисует поверх неё настоящие материалы и свет. В серии 15 (декабрь 2026) мы проверили, что эта связка решает локально, и подготовили сравнение с платными облачными моделями.</p>
+  <div class="pipe">
+    <div class="step"><span class="n">1 · черновик</span><span class="t">three.js</span><span>сцена в браузере, рендер headless Chrome: серое видео + видео глубины, 832×480, 192 кадра</span></div>
+    <div class="step"><span class="n">2 · первый кадр</span><span class="t">Krea 2 General Edit</span><span>кадр 0 черновика превращается в фото, расстановка та же</span></div>
+    <div class="step"><span class="n">3 · видео</span><span class="t">Wan 2.2 Fun Control</span><span>официальный шаблон, управление по глубине + первый кадр + промпт</span></div>
+  </div>
+</section>
+
+<section aria-labelledby="pv-scene">
+  <h2 id="pv-scene">Сцена «Свет включается»</h2>
+  <p class="prose">Без людей, 8 секунд, одна непрерывная съёмка. На дубовом столе в синих сумерках стеклянный шарик скатывается по спирали деревянной горки, ударяет первую из семи костяшек домино, костяшки падают одна за другой, последняя ложится на красную кнопку выключателя — и настольная лампа загорается тёплым конусом. Камера начинается низко у горки, идёт вдоль ряда костяшек и поднимается к виду на весь стол сверху под углом.</p>
+  <p class="prose">Сцену проверили на физическую логику до рендера: шарик ускоряется вниз по спирали, после удара откатывается на 5 см и остаётся на месте, костяшки падают от точки удара с шагом 0,2 с, кабель идёт от выключателя к лампе, поэтому кнопка объясняет свет. Здесь сразу несколько объёмных предметов, цепочка «причина → следствие» и смена света в одном дубле, то есть всё, что видеомоделям даётся труднее всего.</p>
+</section>
+
+<section aria-labelledby="pv-local">
+  <h2 id="pv-local">Локально: геометрия решена, свет и счёт предметов — нет <span class="ev m">ЗАМЕР</span></h2>
+  <p class="prose">Wan 2.2 Fun Control 14B fp8, 20 шагов, cfg 3,5, без lightx2v; глубина при 16 fps = 129 кадров, 832×480. Один seed, два промпта.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Прогон</th><th class="num">Время · VRAM</th><th>Результат</th></tr></thead>
+    <tbody>
+      <tr><td>v1: описание сцены</td><td class="num">1417 с · 12,9 ГБ</td><td>путь камеры и волна домино точно как в черновике, костяшки выглядят настоящими. <b>Появляется второй красный шарик</b> и едет на падающих костяшках; <b>лампа так и не загорается</b>, а с середины клипа на столе лежит тёплый отсвет</td></tr>
+      <tr><td>v2: + фразы о состоянии («ровно ОДИН шарик», «лампа выключена до нажатия кнопки», шарик неподвижен) и негативы к ним</td><td class="num">1411 с · 12,9 ГБ</td><td><b>≈ то же, что v1:</b> второй шарик на месте, лампа не горит</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="rules prose">
+    <li><b>Что превиз прибивает:</b> расстановку, путь камеры, порядок и ритм движения многих предметов. Около 24 минут на 8 с в 832×480 на 16 ГБ. <span class="ev m">ЗАМЕР</span></li>
+    <li><b>Чего не даёт:</b> смены света по времени — в карте глубины нет света, а промпт один момент включения не задаёт. И <b>счёта предметов при столкновении</b>: модель может удвоить шарик. <span class="ev m">ЗАМЕР</span></li>
+    <li><b>Промпт тут не помогает.</b> Правило «назовите состояние предмета» из <a href="ch-prompts.html#pr-state">«Промптов»</a> работает без управляющего видео, но при сильном управлении по глубине формулировки эти ошибки не двигают. Нужна либо модель, которая понимает сцену, либо ещё один канал управления (например, проход со светом и цветом в черновике). Wan Fun Control берёт только глубину, контуры или позу. <span class="ev r">ПРАВИЛО</span></li>
+  </ul>
+</section>
+
+<section aria-labelledby="pv-start">
+  <h2 id="pv-start">Первый кадр: красьте черновик в настоящие цвета <span class="ev m">ЗАМЕР</span></h2>
+  <p class="prose">В первой попытке черновик был раскрашен условными цветами, чтобы модель различала предметы: жёлтые костяшки, пурпурный выключатель. Krea 2 General Edit на таком кадре добавила второй выключатель, кружку и книги на переднем плане, и кадр не прошёл проверку логики. Во второй попытке каждый предмет в черновике получил свой настоящий цвет (бук, натуральное дерево, тёмно-синяя эмаль лампы, красная кнопка), а в промпт добавили «каждый предмет остаётся на месте, ничего не добавляй». Расстановка сохранилась.</p>
+  <ul class="rules prose">
+    <li><b>Когда предметов много, красьте черновик в их настоящие цвета.</b> Условные цвета провоцируют модель добавлять новые предметы. <span class="ev r">ПРАВИЛО</span></li>
+  </ul>
+</section>
+
+<section aria-labelledby="pv-hosted">
+  <h2 id="pv-hosted">Облачные кандидаты: подготовка <span class="ev s">ИСТОЧНИК</span></h2>
+  <p class="prose"><span class="tag warn">платные прогоны ждут одобрения</span> Входные файлы и запросы готовы, но ни один платный прогон ещё не запускался, поэтому результатов здесь нет. Вопрос к облаку: держит ли модель <b>один шарик</b> и <b>включает ли лампу вовремя</b>, и как выглядит картинка в 720p / 1080p. Две группы: A — модели, которые берут нашу глубину или черновик (честная облачная версия домашнего рецепта), B — лучшие модели «картинка → видео» без всякой структуры. Цены прочитаны на страницах моделей fal.ai <b>11.12.2026</b> и могут измениться; оценка — за один 8-секундный клип без звука.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Id</th><th>Модель (fal.ai)</th><th>Что получает</th><th>Размер, длина</th><th>Цена на 11.12.2026</th><th class="num">Оценка</th></tr></thead>
+    <tbody>
+      <tr><td>A1</td><td>LTX-2.3 quality, reference video-to-video</td><td>наша глубина + серое видео + первый кадр</td><td>832×480, 193 кадра</td><td>$0,0024075 за МП выхода (ширина × высота × кадры)</td><td class="num">$0,24</td></tr>
+      <tr><td>A2</td><td>Wan 2.2 VACE Fun A14B, depth</td><td>наша глубина + первый кадр</td><td>720p, 129 кадров при 16 fps</td><td>$0,10 за секунду видео (720p)</td><td class="num">$0,81</td></tr>
+      <tr><td>A3</td><td>Luma Ray 3.2, video-to-video</td><td>серый рендер (глубину и траекторию Luma строит сама) + первый кадр</td><td>720p, 10 с</td><td>$2,16 за 10 с в 720p</td><td class="num">$2,16</td></tr>
+      <tr><td>B1</td><td>Veo 3.1, image-to-video</td><td>первый кадр + промпт</td><td>1080p, 8 с</td><td>$0,20 за секунду без звука</td><td class="num">$1,60</td></tr>
+      <tr><td>B2</td><td>Kling 4.0, image-to-video</td><td>первый кадр + промпт</td><td>1080p, 8 с</td><td>$0,235 за секунду в 1080p</td><td class="num">$1,88</td></tr>
+      <tr><td>B3</td><td>Seedance 2.5, image-to-video</td><td>первый кадр + промпт</td><td>720p, 8 с</td><td>«примерно $0,473 за секунду»</td><td class="num">$3,78</td></tr>
+    </tbody>
+  </table></div>
+  <p class="prose">A1 и A2 — единственные найденные облачные модели, которые принимают <b>свою</b> карту глубины вместе с первым кадром; A2 — та же семья Wan в полной точности и 720p, то есть прямое сравнение с домашним прогоном. Промпт у всех один (175 слов: один шарик, лампа выключена до кнопки, порядок битов, путь камеры, материалы), негатив — где его принимает схема. Оценивать будем по шагам цепочки отдельно от вида: число шариков, путь шарика, порядок костяшек, нажатие кнопки, момент и направление света; затем резкость на крупных вырезках, цена за годный клип, время, отказы модерации.</p>
+</section>
+
+<p class="mdlink">Для ИИ-агентов: <a href="md/ch-previs.md">эта глава в Markdown</a> · <a href="llms.txt">llms.txt</a></p>
+<nav class="pager" aria-label="Главы"><a href="ch-motion.html" rel="prev"><span class="dir">← назад</span>Движение, POV и сцена</a><a class="next" href="ch-talk.html" rel="next"><span class="dir">дальше →</span>Говорящий персонаж</a></nav>
+</div>
+
+<script>
+document.querySelectorAll('button[data-copy]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var el=document.getElementById(b.dataset.copy), txt=el.textContent;
+    var done=function(){b.textContent='Скопировано';setTimeout(function(){b.textContent='Копировать'},1500)};
+    var fallback=function(){var r=document.createRange();r.selectNodeContents(el);var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Выделено, нажми Ctrl+C'};
+    try{navigator.clipboard.writeText(txt).then(done,fallback)}catch(e){fallback()}
+  });
+});
+// ←/→ = previous/next chapter (not while typing or selecting text); the chapter menu closes on an outside click or Esc
+document.addEventListener('keydown',function(e){
+  var t=e.target, m=document.querySelector('details.chmenu');
+  if(e.key==='Escape'&&m){m.open=false;return}
+  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||/INPUT|TEXTAREA|SELECT|VIDEO/.test(t.tagName)||t.isContentEditable)return;
+  if(String(getSelection())!=='')return;
+  var a=document.querySelector('.pager a[rel="'+(e.key==='ArrowLeft'?'prev':e.key==='ArrowRight'?'next':'')+'"]');
+  if(a)location.href=a.getAttribute('href');
+});
+document.addEventListener('click',function(e){
+  var m=document.querySelector('details.chmenu');
+  if(m&&m.open&&!m.contains(e.target))m.open=false;
+});
+</script>
+</body>
+</html>

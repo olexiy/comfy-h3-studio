@@ -1,4 +1,4 @@
-# 13. Говорящий персонаж
+# 14. Говорящий персонаж
 
 > EN: Talking persona (series 11/11b): TTS track fed to H3 via ref_audios plus MiniMaxH3AddGuide audio at frame 0 comes out bit-exact (r 0.99–1.00) with lip sync ~2x H3's own voice; ref_audios alone re-voices and shifts 0.1–0.25 s; clean TTS sounds fake → band-limit, compress, echo, ambience; post-hoc LatentSync 1.6 copies the source mouth, MuseTalk 1.5 calms it but softens the face; the viewer kept plain H3 although the sync metric preferred a 0.22 s shift.
 

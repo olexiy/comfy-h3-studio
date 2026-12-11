@@ -1,4 +1,4 @@
-# 16. Свой персонаж и LoRA
+# 17. Свой персонаж и LoRA
 
 > EN: Fictional persona pipeline: hero face (age anchored by facial structure), turnaround with Qwen-Edit 2511, restaging into scenes, first-frame rules for H3, LoRA v1→v3 on RunPod (leak of marks to every woman, regularisation halves the steps in ai-toolkit, DOP + name-like trigger + 4000 steps fixes it: ArcFace 0.65, leak 0.15). Series 14: batch.py job files (Krea 2 Turbo + persona LoRA → score 0.7·ArcFace + 0.3·sharpness → top-k → H3 from kept stills), resume via results.json, disk guard, per-render GPU lock.
 

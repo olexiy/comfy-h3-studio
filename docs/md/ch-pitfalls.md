@@ -1,4 +1,4 @@
-# 24. Грабли
+# 25. Грабли
 
 > EN: Pitfalls table: symptom → cause → fix (MOSS noise, sizes not multiple of 32, missing detector model, see-through fabric, two ComfyUI instances, background repaint after cropping, colour drift, finger melt, old-torch lip-sync repos on Blackwell, a cleanup script deleting a pod mid-render, ComfyUI cache returning stale batch outputs).
 

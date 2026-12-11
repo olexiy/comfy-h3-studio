@@ -3,7 +3,7 @@
 ```yaml
 doc: agent-guide
 audience: autonomous coding/ops agents driving ComfyUI and cloud GPUs (not humans)
-version: 2026-10-27a
+version: 2026-12-11a
 companion: "Russian textbook for humans: llms.txt (map), book.json (chapter index), md/<slug>.md (each chapter), llms-full.txt (all chapters)"
 evidence_tags: {MEASURED: "run by us, numbers from our logs", SOURCE: "official template / docs / community, not re-measured", RULE: "derived decision rule"}
 baseline_box: {gpu: "RTX 5070 Ti 16 GB (Blackwell)", ram: "62 GB", os: "Windows 11", comfyui: "0.42.x", torch: "2.12+cu130", python: "3.13"}
@@ -15,11 +15,12 @@ content_policy: "all examples SFW, depicted adults stated 25+"
 - Sections are independent; each bullet = one fact or rule. Prefer MEASURED over SOURCE when they conflict.
 - File names below are exact (copy them). Node names are ComfyUI class_type names.
 - Numbers are for the baseline box unless a section says `cloud_box`.
-- Section map: 1 API · 2 model recipes · 3 prompting · 3b prompt grammar (measured) · 4 first frame for video · 4b motion control, POV, long clips · 4c talking persona · 5 persona + LoRA · 5b editing · 5c reference transfer · 5d finishing · 5e batch pipeline · 6 evaluation · 7 RunPod · 7b Civitai replication · 8 Windows pitfalls · 9 editing video with HyperFrames · 10 RU↔EN terms · 11 open questions.
+- Section map: 1 API · 2 model recipes · 3 prompting · 3b prompt grammar (measured) · 4 first frame for video · 4b motion control, POV, long clips · 4c talking persona · 4d fast path, 2K, two-pass, dance, previs · 5 persona + LoRA · 5b editing · 5c reference transfer · 5d finishing · 5e batch pipeline · 6 evaluation · 7 RunPod · 7b Civitai replication · 8 Windows pitfalls · 9 editing video with HyperFrames · 10 RU↔EN terms · 11 open questions.
 - Human chapters with figures and full tables (Russian) are linked from `llms.txt`; cite them by `md/<slug>.md#` heading when you answer a human.
 
 ## 1. Driving ComfyUI headless (API)
 - Run a second headless instance next to the desktop app: `main.py --listen 127.0.0.1 --port 8189 --extra-model-paths-config <yaml> --input-directory <dir> --output-directory <dir> --disable-auto-launch --reserve-vram 1.5`. Never run two H3 jobs on two instances at once — free RAM falls to ~3 GB and both runs double in time. [MEASURED] Check `GET :8188/queue` before queueing.
+- **Shared queue (several agents, one GPU):** every agent sends its ComfyUI jobs to the ONE headless server; ComfyUI runs them strictly one after another. Never start a second ComfyUI for your own work (RAM). Queue one job at a time and only when `GET /queue` shows nothing pending, so other agents' jobs interleave; urgent work goes to the head with `/prompt` `front: true`. Never interrupt a running job (the wait is at most one job), and never loop `POST /interrupt` — once your job is gone the next interrupt kills someone else's. A separate GPU lock is only for GPU work outside ComfyUI (training, standalone renders). [RULE]
 - API cycle: `POST /prompt {"prompt": api_graph, "client_id": id}` → poll `GET /history/<prompt_id>` → outputs; `GET /object_info` for node specs; `POST /free {"unload_models":true,"free_memory":true}` to release VRAM.
 - **Cache object_info but refetch when a class is missing** — after installing a custom node the cache lacks it (our symptom: `TypeError: 'NoneType' object is not iterable` while building the graph). [MEASURED]
 - **Validation walks every input of every reachable node, including the switched-off side of `ComfySwitchNode`.** A graph with an off branch that references a missing custom node or model file is rejected on a bare install. Fix before submitting: drop `on_true`/`on_false` of the dead side, then drop nodes unreachable from the output node. [MEASURED]
@@ -130,7 +131,7 @@ long_clips_one_pass: {box: cloud_box, 10s: {frames: 243, time_s: 558, vram_gb: 9
 - POV from text: arm's-length selfie and friend's view work; a mirror selfie needs an explicit beat ("we see her reflection in the mirror, the phone covers part of her face") or a first frame. [MEASURED]
 - Multi-shot continuity: hard cuts + one outfit lock line in every prompt + the same refs + one frozen voice track per shot (section 4c). Keep ≤ 2 actions per 5 s (section 3b). [RULE]
 - H3 does 20 s in one pass at ≈ 10 GB VRAM; the local 12 s cap is system RAM (62 GB), not VRAM. Time grows ≈ 3.2× from 10 to 20 s. Low ArcFace minima in long clips were look-down / turned-away frames, not drift. [MEASURED]
-- ControlNet graph not yet built as a house-style workflow (`06_video_h3_controlnet` pending). Two-pass 2× latent upscale (Tr1dae upscaler) result was lost (pod deleted by a cleanup script) → open. [MEASURED]
+- ControlNet graph not yet built as a house-style workflow (`06_video_h3_controlnet` pending). Two-pass 2× latent upscale (Tr1dae upscaler) result was lost in the cloud (pod deleted by a cleanup script); rerun locally on core nodes 2026-12-11 → section 4d. [MEASURED]
 
 ## 4c. Talking persona: chosen voice into H3 (series 11 + 11b, 2026-10-26)
 ```yaml
@@ -153,6 +154,35 @@ lipsync_post_pass_11b: {box: "RTX 4090 cloud ($0.89/h; both repos pin torch 2.5.
 - With a locked track the mouth leads the voice by 0.21–0.25 s. The sync metric prefers delaying the picture 0.22 s, but a human judge kept the plain H3 clip over the shift, MuseTalk and still-frame LatentSync → ship plain H3, no post-pass, no offset. [MEASURED]
 - LatentSync 1.6 uses the source frame as reference and copies H3's over-articulated mouth; MuseTalk 1.5 replaces the mouth (motion −40 %) but pastes a 256 px face region (softer lower face). Untested next step: a calm second H3 render of the same shot (closed lips) as the LatentSync source. [MEASURED]
 - H3 is not a phoneme-level lip-sync model; long dialogue = chained 5–8 s windows, each with its own frozen slice of the track. [SOURCE: community]
+
+## 4d. December 2026 findings: fast path, 2K, two-pass, dance, previs (series 19, 12, 9B, 15, 8D; 2026-12-11)
+```yaml
+comfyui_core: "0.44.2+ ships Pika H3 Flex templates, MiniMaxH3LatentUpscaleWithModel and BlockSparseAttention (sol-attn); no custom node packs needed for any of the below"
+hard_scene_5s_768x960: {a30_quality: {recipe: "no LoRA, 30 steps res_multistep, shift 12", time_s: [327, 300]},
+  speed_lora: {recipe: "turbo 8-step v1.0, euler simple, shift 6", time_s: [96, 107], issue: "held phone -> blob on 1 of 2 seeds"},
+  pika_h3_flex: {recipe: "template video_pika_h3_flex_fl2va, adapter LoRA pika_h3_flex_fl2va_v1_bf16 @1, LCM, 6 template sigmas", time_s: [81, 85], verdict: "best fast recipe, liveliest faces"},
+  peak_ram_gb: "59-60 for every recipe (speed recipes do not lower the RAM cap)"}
+regenerate_2k: {graph: "draft latent -> MiniMaxH3LatentUpscaleWithModel(minimax_h3_latent_upscaler_3d_conv_v1_bf16) -> base H3 + Open-H3-Regenerate-2K LoRA r576 (ComfyUI-keyed conversion) -> BlockSparseAttention tau 1.3 -> 3 euler steps on sigmas [0.909375, 0.857143, 0.666667, 0] scaled to the start sigma -> tiled decode; audio = draft track",
+  full_hd_1088x1360: {strength: 0.5, refine_s: 97, face: kept},
+  q_1536x1920: {refine_s: "~240", strength_0_3_or_0_5_text_only: "eye colour flips green -> blue-teal", strength_0_91: "different person", strength_0_5_plus_first_frame: "eye colour kept (even restored when the fast draft had lost it)"},
+  workflow: "03U (03 draft -> latent upscale -> Regenerate-2K with first frame; knobs: draft MP, 2K MP 2.95 = 1568x1952, sigmas, toggle); check run 5.1 s 1568x1952 in 623 s total, 61.6 GB RAM peak"}
+two_pass_local: {pass1: "512x640, 30 steps res_multistep, shift 12, Sage", upscale: "core latent upscale x2", pass2: "1024x1280, 8 steps BasicScheduler denoise 0.45 res_multistep, sol-attn, conditioning rebuilt at 1024x1280", ten_s: {frames: 243, time_s: 661, peak_ram_gb: 56.1}, five_s: {frames: 124, time_s: 318, peak_ram_gb: 45.5}}
+scail2_dance: {model: "wan2.1_14B_SCAIL_2_int8_convrot + lightx2v 6 steps (cfg 1)", local_size: "704x1280 (training size), ~20 min per 157 f on 16 GB / 62 GB",
+  cloud_fp16_720p: "same clip as local int8 704 on the same seed (RTX PRO 6000 96 GB)", no_lightx2v_40_steps_cfg5: "more photographic, likeness drifts, ~8x slower"}
+previs: {draft: "three.js scene rendered headless -> grey.mp4 + log-depth.mp4 (0.15-1.8 m), 832x480, 192 f", start_frame: "Krea 2 General Edit of draft frame 0", video: "template video_wan2_2_14B_fun_control, 14B fp8, 20 steps, cfg 3.5, depth at 16 fps = 129 f, ~1415 s, 12.9 GB VRAM"}
+```
+- Fast H3 = Pika H3 Flex (≈ 4× faster than 30 steps, closer to it than the Speed LoRA); quality default stays 30 steps without turbo. Small-object shape/colour depends on the seed as much as on the recipe. [MEASURED]
+- 2K regenerate: always feed the first frame, scaled to the 2K size, into the 2K pass's `MiniMaxH3ImageToVideo` conditioning (`+ff`); text-only conditioning drifts identity at strength ≥ 0.3 on 1536×1920. Use 0.5; 0.91 (NVIDIA default) replaces the person. Draft errors survive in more detail → fix the draft first. [MEASURED] [RULE]
+- Two-pass ×2 locally fixes fingers and small objects and keeps pass-1 composition and motion → iterate on 512×640 drafts, refine the keeper. The ×2 tops out at ≈ 1.3 MP; for Full HD+ use the 2K regenerate. [MEASURED]
+- Pitfall: a series runner that sets `COMFY_URL` to a pod tunnel on import → set the local URL before importing it. Stopping a runner shell (TaskStop) can leave its python child alive and still queueing → kill the child too. [MEASURED]
+- Prompt rule (object state): name the start state of every object the action changes and the step that changes it ("the black bag is closed with a zip; she pulls the zip open"); fixed hands-through-closed-bag on 2/2 seeds on Pika and H3. A one-second physical beat script also pins object identity; an extra object-state timeline adds nothing. [MEASURED] [RULE]
+- **Limit of the state rule:** under strong depth control (Wan 2.2 Fun Control previs) state sentences + matching negatives changed nothing on the same seed (duplicated marble, lamp never lit). Depth carries no light; a timed light change needs another control channel or a model that understands the scene. [MEASURED]
+- Previs start frame: colour the three.js draft in the objects' real colours and say "keep every object where it is, add nothing"; false-colour coding made Krea General Edit add a second switch, a mug and books. [MEASURED] [RULE]
+- Previs hosted candidates (fal.ai prices read 2026-12-11; no paid run done yet, needs the human's approval per run): LTX-2.3 quality ref-v2v with own depth ($0.0024075 per output MP, ≈ $0.24), Wan 2.2 VACE Fun A14B depth ($0.10/s at 720p, ≈ $0.81), Luma Ray 3.2 v2v ($2.16 per 10 s 720p), Veo 3.1 i2v ($0.20/s without audio, $1.60), Kling 4.0 i2v ($0.235/s 1080p, $1.88), Seedance 2.5 i2v (≈ $0.473/s, $3.78). Score cause → effect steps (marble count, domino order, button, lamp timing) separately from looks. [SOURCE]
+- Dance remakes: H3 + pose/depth ControlNet is not usable (soft full-body faces, sluggish off-beat moves). SCAIL-2 at 704×1280 with the reference = the persona already in the clip's first pose, in the target scene; segments of 4k+1 frames. [MEASURED] [RULE]
+- **fp16 ≠ better for SCAIL-2:** fp16 at 720p on a 96 GB card gave the same clip as int8 at 704 locally on the same seed → don't rent GPUs for precision; quality comes from the clip trim and the reference. [MEASURED] [RULE]
+- SCAIL-2 reads the driving clip's pixels: titles, stickers, ad cards and a colour cast get re-drawn → fill overlay zones with the backdrop colour and replace transition frames before rendering. It animates one person: in group clips the others become look-alikes and clip features (elf ears) leak in. Replacement mode on a handheld clip with a new passer-by every second turns every passer into the persona (background kept). With lightx2v (cfg 1) negatives do nothing → change the seed against frame-wide particles. [MEASURED]
+- Director-script prompts on Ref2VA (quoted on-screen text, `At 00:0x` beats) are followed beat by beat; a beat adding a UI element no reference picture shows is dropped → show it in a reference. A ×1.35 latent upscale + 3 er_sde refine steps on core nodes ≈ 2× time, more pixels, smoother skin / fewer freckles → on for stylised characters and fur, off for realistic faces. [MEASURED]
 
 ## 5. Persona pipeline (one fictional face → LoRA)
 1. Hero still: Krea 2 Turbo 2 MP + realism LoRAs + identity layer, frontal butterfly light. Reverse-image check that it is not a real person (human step).
@@ -270,17 +300,23 @@ guards: ["free disk >= 100 GB", "GPU lock per render, released between renders (
 - Video flicker: mean |Δ face-crop luma| per frame; real light and expression changes count as flicker too, so a lower value is not automatically better. [MEASURED]
 - Judge speed tricks on a HARD scene (≥ 9 s, fast hands, held object, passing vehicle): a broken turbo recipe ranked first on a calm 5 s clip by metrics. [MEASURED]
 
-## 7. RunPod procedure (runpodctl 2.x)
+## 7. RunPod procedure (runpodctl 3.x, REST v2)
+RunPod REST v1 retires 2026-11-15; `runpodctl` ≥ 3.0.0 speaks REST v2, 2.x stops working. Checked on 3.1.0, 2026-11-10.
 ```bash
-runpodctl gpu list                       # ids, VRAM, stock level (no prices)
+runpodctl gpu list                       # ids, VRAM, price, stock per datacenter
 runpodctl template search "ai toolkit"   # official ostris template id 0fqzfjy6f3, image ostris/aitoolkit:latest (ai-toolkit + torch 2.13 cu130)
-runpodctl pod create --template-id 0fqzfjy6f3 --gpu-id "NVIDIA RTX PRO 6000 Blackwell Server Edition" \
-  --cloud-type SECURE --container-disk-in-gb 150 --volume-in-gb 0 --ports "22/tcp" \
-  --env '{"AI_TOOLKIT_AUTH":"<random>"}' --name <name> --terminate-after <UTC ISO time>
-runpodctl ssh info <pod_id>              # ip, port, key path
+runpodctl pod list --name <name>         # must be empty: never create a twin
+runpodctl pod create --template-id 0fqzfjy6f3 --gpu-id "NVIDIA GeForce RTX 5090" \
+  --cloud-type SECURE --container-disk-in-gb 150 --ports "22/tcp" \
+  --env '{"AI_TOOLKIT_AUTH":"<random>"}' --name <name>
+curl -s -H "Authorization: Bearer $RUNPOD_API_KEY" https://api.runpod.io/v2/pods/<pod_id>   # .ssh.direct.host / .port
 runpodctl pod list ; runpodctl pod delete <pod_id> ; runpodctl me   # verify nothing bills; balance
 ```
-- Security: the ostris template exposes UI port 8675 with password `password` by default → expose only `22/tcp` and set `AI_TOOLKIT_AUTH`. Always set `--terminate-after` as a safety net. [MEASURED]
+- **No `--terminate-after` / `--stop-after` in 3.x.** Safety net = a self-delete timer on the pod, armed right after SSH: read `RUNPOD_POD_ID` and the pod-scoped `RUNPOD_API_KEY` from `/proc/1/environ` (ssh sessions don't see them), `sleep <ETA + 1 h>`, then the on-pod CLI (`runpodctl remove pod $RUNPOD_POD_ID` on 1.x images). Start it with `setsid nohup`. Pod gone ≈ 15 s after firing. [MEASURED]
+- **`runpodctl ssh info` 3.1.0 answered "pod not ready" for 6–11 min on running pods** (`runtimeStatus` stuck at `initializing`) while sshd already answered → read `ssh.direct` from REST v2 as above. [MEASURED]
+- `--volume-in-gb 0` is ignored in 3.x: the template's 50 GB volume is mounted at `/mnt` and disappears with `pod delete`. `--country-code` can fail with "no data center matches" → use `--data-center-ids`. [MEASURED]
+- "No longer any instances available" can be transient: five GPU types failed in a row, a retry seconds later succeeded. After a failed create, check `pod list --name` before retrying. [MEASURED]
+- Security: the ostris template exposes UI port 8675 with password `password` by default → expose only `22/tcp` and set `AI_TOOLKIT_AUTH`. [MEASURED]
 - Community cloud often has no stock for big cards ("no longer any instances available") → fall back to SECURE. [MEASURED]
 - SSH: use the key `runpodctl doctor` created (`~/.runpod/ssh/runpodctl-ssh-key`); a separately registered ed25519 key was refused. [MEASURED]
 - `/workspace` may not exist when `--volume-in-gb 0` → `mkdir -p` first. [MEASURED]
@@ -293,6 +329,8 @@ runpodctl pod list ; runpodctl pod delete <pod_id> ; runpodctl me   # verify not
 
 - Pod-script pitfalls: `pkill -f` inside `ssh '…'` kills its own shell (use the `[m]ain.py` bracket pattern); a "done" check on a log must ignore earlier rejected rows (a cleanup script deleted a pod mid-render that way); stopping a script mid-`pod create` still creates the pod → `pod list` by name before re-creating; tag pod names with the session so parallel agents never delete each other's pods. [MEASURED]
 - Repos pinned to old torch (LatentSync 1.6 → 2.5.1, MuseTalk 1.5 → 2.0.1) have no Blackwell kernels → rent an Ada/Ampere card (RTX 4090 SECURE ≈ $0.89/h). Check HF download speed right after SSH (`curl -w %{speed_download}`): one US host gave 0 B/s twice. [MEASURED]
+
+
 
 ## 7b. Replicating a Civitai post (trend loop)
 - Metadata without login: `GET https://civitai.com/api/v1/images?imageId=<id>&withMeta=true&nsfw=X` → `meta` (may be nested once more as `meta.meta`): prompt, negativePrompt, sampler, scheduler, steps, cfgScale, seed, `civitaiResources` [{modelVersionId, weight, type}], sometimes the full ComfyUI API graph as a JSON string in `meta.comfy`. Resolve each version: `GET /api/v1/model-versions/<id>` → trainedWords (triggers), files[].downloadUrl, sizeKB, baseModel. [MEASURED]
@@ -382,5 +420,6 @@ browser_demo: {page: "demo-gnome.html (book page, three@0.160.0 from jsdelivr vi
 ## 11. Open questions (not yet measured)
 - Resolved 2026-10-25: the leak — regularisation sets halve the subject's steps in ai-toolkit; DOP + name-like trigger + 4000 steps fixed both leak and marks (section 5, result v3).
 - Resolved 2026-10-27: persona video on the baseline box → FL2VA + stock ref node (`03R`, 759 s per 9.4 s, section 5c); H3 20 s in one pass on cloud_box (section 4b).
-- Open: 9:16 vs 4:5 first frames; Ref2VA on the baseline box (19.5 GB download, needs the human's OK); H3 LoRA from still images; two-pass 2× latent upscale; calm second H3 render → LatentSync (11c); ControlNet house-style workflow; prompt lab follow-ups: 9 s clips, CLIP-encoder models.
+- Resolved 2026-12-11: two-pass 2× latent upscale works locally (section 4d); full precision does not help SCAIL-2 dance remakes (section 4d).
+- Open: 9:16 vs 4:5 first frames; Ref2VA on the baseline box (19.5 GB download, needs the human's OK); H3 LoRA from still images; hosted previs runs (series 15, pending approval); calm second H3 render → LatentSync (11c); ControlNet house-style workflow; prompt lab follow-ups: 9 s clips, CLIP-encoder models.
 - Resolved 2026-10-25: H3 full precision vs quantised → no visible gap (section 2, minimax_h3.precision_test).

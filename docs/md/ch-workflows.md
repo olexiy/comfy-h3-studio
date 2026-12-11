@@ -1,4 +1,4 @@
-# 23. Workflow в ComfyUI
+# 24. Workflow в ComfyUI
 
 > EN: Catalogue of the ready workflows (01 stills, 03 H3 video, 03c chain, 03R persona video from 3 reference views, 08 talking persona with a locked voice track, 04 post, 09_edit_*, 10_ref_*): what each does, knobs and toggles, measured time; folder convention for agent-built vs human workflows.
 

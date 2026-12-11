@@ -1,7 +1,7 @@
 {
  "title": "Студия ComfyUI",
  "language": "ru",
- "version": "2026-10-27a",
+ "version": "2026-12-11a",
  "site": "https://olexiy.github.io/comfy-h3-studio/",
  "agent_guide": "agent-guide.md",
  "evidence_tags": {
@@ -204,7 +204,7 @@
    "title": "Промпты",
    "part": "Часть II · Кадр",
    "status": "done",
-   "en": "Prompt lab (series 7, 156 stills on Krea 2 / Qwen-Image 2.1, 14 H3 clips): content and length beat style labels, tags = prose, 120+ words give full control, ≤ 2 actions per 5 s keep H3 faces stable; copy-paste templates for stills, H3 and references.",
+   "en": "Prompt lab (series 7, 156 stills on Krea 2 / Qwen-Image 2.1, 14 H3 clips): content and length beat style labels, tags = prose, 120+ words give full control, ≤ 2 actions per 5 s keep H3 faces stable; copy-paste templates for stills, H3 and references. Series 19: name the start state of any object the action changes (\"the bag is closed with a zip; she pulls the zip open\") — fixes hands passing through closed objects on 2/2 seeds; limit (series 15): under strong depth control prompt state sentences change nothing.",
    "html": "ch-prompts.html",
    "md": "md/ch-prompts.md",
    "sections": [
@@ -235,6 +235,10 @@
     {
      "id": "pr-templates",
      "title": "Три шаблона по итогам серии 7"
+    },
+    {
+     "id": "pr-state",
+     "title": "Назовите исходное состояние предмета ЗАМЕР"
     },
     {
      "id": "pr-limits",
@@ -380,7 +384,7 @@
    "title": "Видео на MiniMax H3",
    "part": "Часть III · Видео",
    "status": "live",
-   "en": "MiniMax H3 image-to-video with audio: still → video → 48 fps pipeline, settings sweep (resolution beats steps, shift), length limits (≈ 12 s locally, frames 17k+5), chaining 5 s hops with guide frames, community finetune Eros Max vs official. Series 12: 10/15/20 s in one pass on a 96 GB cloud card (558/1072/1760 s, ≈ 10 GB VRAM) → the local 12 s cap is system RAM.",
+   "en": "MiniMax H3 image-to-video with audio: still → video → 48 fps pipeline, settings sweep (resolution beats steps, shift), length limits (≈ 12 s locally, frames 17k+5), chaining 5 s hops with guide frames, community finetune Eros Max vs official. Series 12: 10/15/20 s in one pass on a 96 GB cloud card (558/1072/1760 s, ≈ 10 GB VRAM) → the local 12 s cap is system RAM. Two-pass locally (2026-12): 512×640 pass 1 → core latent upscale ×2 → 8 steps at denoise 0.45 = 10 s at 1024×1280 in 661 s, 56 GB RAM peak; hands and small objects become clean, composition stays pass 1.",
    "html": "ch-video.html",
    "md": "md/ch-video.md",
    "sections": [
@@ -405,6 +409,10 @@
      "title": "Длиннее 12 секунд одним проходом: облако ЗАМЕР"
     },
     {
+     "id": "two-pass",
+     "title": "Два прохода локально: 10 с в 1024×1280 и чистые руки ЗАМЕР"
+    },
+    {
      "id": "eros",
      "title": "H3 Eros Max против официальной H3"
     }
@@ -416,7 +424,7 @@
    "title": "Скорость и качество",
    "part": "Часть III · Видео",
    "status": "done",
-   "en": "H3 speed vs quality: SageAttention (−41 %, same output), rejected 4-step turbo recipe (looks fine on calm 5 s, melts hands on hard 9 s), RAM budget, quality recipe = no turbo, 30 steps, res_multistep, shift 12; SeedVR2 and FILM for post.",
+   "en": "H3 speed vs quality: SageAttention (−41 %, same output), rejected 4-step turbo recipe (looks fine on calm 5 s, melts hands on hard 9 s), RAM budget, quality recipe = no turbo, 30 steps, res_multistep, shift 12; SeedVR2 and FILM for post. Series 19: Pika H3 Flex (fl2va adapter, LCM, 6 steps) = best fast recipe (81–90 s vs 300–327 s for 30 steps per 5 s; speed recipes keep the 59–60 GB RAM peak); 2K regenerate (core MiniMaxH3LatentUpscaleWithModel + Open-H3-Regenerate-2K LoRA r576, 3 steps, strength 0.5) ≈ 4 min per 5 s at 1536×1920 — always pass the first frame to the 2K conditioning or the eye colour drifts; 0.91 replaces the person; workflow 03U.",
    "html": "ch-speed.html",
    "md": "md/ch-speed.md",
    "sections": [
@@ -459,6 +467,14 @@
     {
      "id": "sp-next",
      "title": "Уроки серии 1"
+    },
+    {
+     "id": "sp-pika",
+     "title": "Быстрый путь в 2026: Pika H3 Flex вместо турбо-LoRA ЗАМЕР"
+    },
+    {
+     "id": "sp-2k",
+     "title": "2K за несколько минут: регенерация черновика ЗАМЕР"
     }
    ]
   },
@@ -468,7 +484,7 @@
    "title": "Движение, POV и сцена",
    "part": "Часть III · Видео",
    "status": "done",
-   "en": "Motion control on H3 (series 9): Ref2VA keeps a persona's face far better than FL2VA on the same prompt/refs (ArcFace 0.72 vs 0.46); Fun ControlNet-Union 2.0 pose at 0.6 (1.0 copies moves but costs ~0.15 ArcFace), canny 0.8 restyles your own clip; arm's-length selfie and friend's-view POV work from text, mirror selfie needs an explicit reflection beat; 3×8 s mini-scene with hard cuts, one outfit lock, same refs and a frozen voice per shot.",
+   "en": "Motion control on H3 (series 9): Ref2VA keeps a persona's face far better than FL2VA on the same prompt/refs (ArcFace 0.72 vs 0.46); Fun ControlNet-Union 2.0 pose at 0.6 (1.0 copies moves but costs ~0.15 ArcFace), canny 0.8 restyles your own clip; arm's-length selfie and friend's-view POV work from text, mirror selfie needs an explicit reflection beat; 3×8 s mini-scene with hard cuts, one outfit lock, same refs and a frozen voice per shot. Series 9B (dance remakes): H3 + pose/depth ControlNet is not usable for dance; SCAIL-2 (Wan 2.1 14B, int8 + lightx2v 6 steps) at its training size 704×1280 is the local recipe (≈ 20 min per 6.5 s on 16 GB), reference = the character already in the clip's first pose; it copies the driving clip's pixels (titles, cards) → clean overlays first; fp16 at 720p on a 96 GB cloud card = the same clip as local int8 on the same seed; one-person model (groups become look-alikes); replacement mode turns every passer-by into the persona.",
    "html": "ch-motion.html",
    "md": "md/ch-motion.md",
    "sections": [
@@ -495,11 +511,51 @@
     {
      "id": "mo-rules",
      "title": "Итог серии 9"
+    },
+    {
+     "id": "mo-dance",
+     "title": "Чужой танец нашим персонажем: SCAIL-2 (серия 9B) ЗАМЕР"
+    },
+    {
+     "id": "mo-dance-cloud",
+     "title": "Полная точность в облаке: выигрыша нет ЗАМЕР"
     }
    ]
   },
   {
    "n": 13,
+   "slug": "ch-previs",
+   "title": "Превиз: 3D-черновик → видео",
+   "part": "Часть III · Видео",
+   "status": "live",
+   "en": "Previs (series 15): three.js grey-box draft → depth video → Krea 2 General Edit start frame → Wan 2.2 Fun Control (14B fp8, 20 steps, 832×480, ≈ 24 min per 8 s on 16 GB). Camera path and a 7-domino wave follow the draft exactly; a timed light change never happens (depth has no light) and a colliding marble gets duplicated; prompt state sentences do not move these errors. Colour the draft in real colours for the start frame (false colours made the editor add objects). Hosted candidates (LTX-2.3 ref-v2v, Wan 2.2 VACE depth, Luma Ray 3.2, Veo 3.1, Kling 4.0, Seedance 2.5) with fal.ai prices as of 2026-12-11; paid runs pending approval.",
+   "html": "ch-previs.html",
+   "md": "md/ch-previs.md",
+   "sections": [
+    {
+     "id": "pv-what",
+     "title": "Что такое превиз и зачем он нужен"
+    },
+    {
+     "id": "pv-scene",
+     "title": "Сцена «Свет включается»"
+    },
+    {
+     "id": "pv-local",
+     "title": "Локально: геометрия решена, свет и счёт предметов — нет ЗАМЕР"
+    },
+    {
+     "id": "pv-start",
+     "title": "Первый кадр: красьте черновик в настоящие цвета ЗАМЕР"
+    },
+    {
+     "id": "pv-hosted",
+     "title": "Облачные кандидаты: подготовка ИСТОЧНИК"
+    }
+   ]
+  },
+  {
+   "n": 14,
    "slug": "ch-talk",
    "title": "Говорящий персонаж",
    "part": "Часть III · Видео",
@@ -531,7 +587,7 @@
    ]
   },
   {
-   "n": 14,
+   "n": 15,
    "slug": "ch-scout",
    "title": "Сравнение моделей",
    "part": "Часть IV · Модели",
@@ -567,7 +623,7 @@
    ]
   },
   {
-   "n": 15,
+   "n": 16,
    "slug": "ch-models",
    "title": "Какие модели существуют",
    "part": "Часть IV · Модели",
@@ -583,7 +639,7 @@
    ]
   },
   {
-   "n": 16,
+   "n": 17,
    "slug": "ch-persona",
    "title": "Свой персонаж и LoRA",
    "part": "Часть V · Персонаж и LoRA",
@@ -627,7 +683,7 @@
    ]
   },
   {
-   "n": 17,
+   "n": 18,
    "slug": "ch-datasets",
    "title": "Датасеты для LoRA",
    "part": "Часть V · Персонаж и LoRA",
@@ -659,12 +715,12 @@
    ]
   },
   {
-   "n": 18,
+   "n": 19,
    "slug": "ch-creators",
    "title": "Разбор креаторов",
    "part": "Часть VI · Чужие рецепты",
    "status": "live",
-   "en": "Creator breakdowns from Civitai generation metadata: Sleeps_In_Sunbeams — one-line prompts plus a stack of 3–6 style LoRAs on Krea 2 Turbo, 8–15 steps, cfg 1; file list with triggers; how to rebuild the stack.",
+   "en": "Creator breakdowns from Civitai generation metadata: Sleeps_In_Sunbeams — one-line prompts plus a stack of 3–6 style LoRAs on Krea 2 Turbo, 8–15 steps, cfg 1; file list with triggers; how to rebuild the stack. Video recipes (Dec 2026): director-script prompts (quoted on-screen text, \"At 00:0x\" beats) on Ref2VA are followed beat by beat except a UI element no reference shows; the ×1.35 latent upscale + refine now runs on core nodes, ≈ 2× time, smoother skin → for stylised characters and fur.",
    "html": "ch-creators.html",
    "md": "md/ch-creators.md",
    "sections": [
@@ -675,11 +731,15 @@
     {
      "id": "cr-sleeps",
      "title": "Sleeps_In_Sunbeams"
+    },
+    {
+     "id": "cr-video-2026-12",
+     "title": "Видео-рецепты авторов: проверка в декабре 2026 ЗАМЕР"
     }
    ]
   },
   {
-   "n": 19,
+   "n": 20,
    "slug": "ch-trends",
    "title": "Повтор трендов",
    "part": "Часть VI · Чужие рецепты",
@@ -695,7 +755,7 @@
    ]
   },
   {
-   "n": 20,
+   "n": 21,
    "slug": "ch-editing",
    "title": "Монтаж с ИИ",
    "part": "Часть VII · Монтаж",
@@ -731,7 +791,7 @@
    ]
   },
   {
-   "n": 21,
+   "n": 22,
    "slug": "ch-3d",
    "title": "ИИ для 3D-ассетов",
    "part": "Часть VIII · 3D для игр",
@@ -807,7 +867,7 @@
    ]
   },
   {
-   "n": 22,
+   "n": 23,
    "slug": "ch-eval",
    "title": "Как мы оцениваем результат",
    "part": "Часть IX · Справочник",
@@ -839,7 +899,7 @@
    ]
   },
   {
-   "n": 23,
+   "n": 24,
    "slug": "ch-workflows",
    "title": "Workflow в ComfyUI",
    "part": "Часть IX · Справочник",
@@ -855,7 +915,7 @@
    ]
   },
   {
-   "n": 24,
+   "n": 25,
    "slug": "ch-pitfalls",
    "title": "Грабли",
    "part": "Часть IX · Справочник",
@@ -871,7 +931,7 @@
    ]
   },
   {
-   "n": 25,
+   "n": 26,
    "slug": "ch-glossary",
    "title": "Словарь",
    "part": "Часть IX · Справочник",
@@ -887,12 +947,12 @@
    ]
   },
   {
-   "n": 26,
+   "n": 27,
    "slug": "ch-lab",
    "title": "Серии экспериментов",
    "part": "Часть IX · Справочник",
    "status": "live",
-   "en": "Research programme: about 20 experiment series (0–17 plus 6b, 9B, 11b, 13B), run by an AI agent with a fixed protocol; status of each, where it runs (local, RunPod, API).",
+   "en": "Research programme: more than 20 experiment series (0–19 plus 6b, 8D, 9B, 11b, 13B), run by an AI agent with a fixed protocol; status of each, where it runs (local, RunPod, API).",
    "html": "ch-lab.html",
    "md": "md/ch-lab.md",
    "sections": [
@@ -903,7 +963,7 @@
    ]
   },
   {
-   "n": 27,
+   "n": 28,
    "slug": "ch-agent",
    "title": "Для вашего агента",
    "part": "Часть IX · Справочник",
