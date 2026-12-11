@@ -1,4 +1,4 @@
-# 25. Словарь
+# 26. Словарь
 
 > EN: Glossary RU/EN: ~65 terms (attention, CFG, DiT, DOP, flow matching, LoRA, latent, quantisation, sampler, scheduler, shift, VAE…) with anchors and links to chapters.
 
